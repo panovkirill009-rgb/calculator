@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Калькулятор -20%</title>
+    <style>
+        /* Базовый сброс и системные шрифты в стиле iOS */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            background-color: #000000;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            color: #FF9500;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Корпус калькулятора */
+        .calculator {
+            width: 100%;
+            max-width: 350px;
+            background-color: #111111;
+            border-radius: 40px;
+            padding: 24px 20px 24px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Область дисплея */
+        .display-area {
+            width: 100%;
+            min-height: 120px;
+            padding: 16px 8px 4px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        /* Мелкая серая строка выражения */
+        .expression {
+            width: 100%;
+            min-height: 24px;
+            font-size: 18px;
+            font-weight: 400;
+            color: #8E8E93;
+            text-align: right;
+            white-space: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .expression::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Основное число на дисплее */
+        .display {
+            width: 100%;
+            font-size: 56px;
+            font-weight: 300;
+            line-height: 1.05;
+            letter-spacing: -1px;
+            color: #FF9500;
+            text-align: right;
+            white-space: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            transition: font-size 0.15s ease;
+        }
+
+        .display::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Классы для автоматического уменьшения шрифта длинных чисел */
+        .display.size-medium {
+            font-size: 42px;
+        }
+
+        .display.size-small {
+            font-size: 32px;
+        }
+
+        /* Сетка кнопок (ровно 3 колонки) */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        /* Общий стиль кнопок */
+        .btn {
+            height: 74px;
+            border: none;
+            border-radius: 37px;
+            font-family: inherit;
+            font-size: 30px;
+            font-weight: 400;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            outline: none;
+            transition: transform 0.08s ease, background-color 0.15s ease, filter 0.15s ease;
+        }
+
+        .btn:active,
+        .btn.is-active {
+            transform: scale(0.93);
+            filter: brightness(1.2);
+        }
+
+        /* Цифры и точка */
+        .btn-number {
+            background-color: #2C2C2E;
+            color: #FF9500;
+        }
+
+        @media (hover: hover) {
+            .btn-number:hover {
+                background-color: #3A3A3C;
+            }
+        }
+
+        /* Кнопка сброса C */
+        .btn-clear {
+            background-color: #3A3A3C;
+            color: #F2F2F7;
+            font-size: 26px;
+            font-weight: 500;
+        }
+
+        @media (hover: hover) {
+            .btn-clear:hover {
+                background-color: #48484A;
+            }
+        }
+
+        /* Крупная кнопка -20% на всю ширину */
+        .btn-percent {
+            grid-column: span 3;
+            height: 70px;
+            margin-top: 4px;
+            background-color: #FF9500;
+            color: #000000;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            box-shadow: 0 8px 24px rgba(255, 149, 0, 0.28);
+        }
+
+        @media (hover: hover) {
+            .btn-percent:hover {
+                background-color: #FFA524;
+            }
+        }
+
+        /* Адаптация под небольшие экраны смартфонов */
+        @media (max-width: 380px) {
+            .calculator {
+                padding: 18px 14px 20px;
+                border-radius: 32px;
+                gap: 16px;
+            }
+
+            .btn {
+                height: 66px;
+                font-size: 26px;
+            }
+
+            .btn-percent {
+                height: 64px;
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="calculator" aria-label="Калькулятор вычета 20%">
+        <!-- Дисплей -->
+        <section class="display-area">
+            <div id="expression" class="expression" aria-live="polite"></div>
+            <div id="display" class="display" aria-live="polite">0</div>
+        </section>
+
+        <!-- Сетка кнопок (3 колонки) -->
+        <section class="keypad">
+            <button type="button" class="btn btn-number" data-number="7">7</button>
+            <button type="button" class="btn btn-number" data-number="8">8</button>
+            <button type="button" class="btn btn-number" data-number="9">9</button>
+
+            <button type="button" class="btn btn-number" data-number="4">4</button>
+            <button type="button" class="btn btn-number" data-number="5">5</button>
+            <button type="button" class="btn btn-number" data-number="6">6</button>
+
+            <button type="button" class="btn btn-number" data-number="1">1</button>
+            <button type="button" class="btn btn-number" data-number="2">2</button>
+            <button type="button" class="btn btn-number" data-number="3">3</button>
+
+            <button type="button" class="btn btn-number" data-number="0">0</button>
+            <button type="button" class="btn btn-number" data-number=".">.</button>
+            <button type="button" class="btn btn-clear" data-action="clear">C</button>
+
+            <button type="button" class="btn btn-percent" data-action="minus20">-20%</button>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const displayEl = document.getElementById('display');
+            const expressionEl = document.getElementById('expression');
+            const buttons = document.querySelectorAll('.btn');
+
+            let currentInput = '0';
+            let shouldResetScreen = false;
+
+            /**
+             * Аккуратно округляет число, устраняя погрешности с плавающей точкой
+             * (например, 79.99999999999999 -> 80).
+             */
+            function formatNumber(num) {
+                if (!Number.isFinite(num)) {
+                    return 'Ошибка';
+                }
+                const rounded = Math.round((num + Number.EPSILON) * 1e10) / 1e10;
+                return String(rounded);
+            }
+
+            /**
+             * Обновляет основной дисплей и подбирает размер шрифта под длину числа.
+             */
+            function updateDisplay() {
+                displayEl.textContent = currentInput;
+                displayEl.classList.remove('size-medium', 'size-small');
+
+                const length = currentInput.length;
+                if (length > 10) {
+                    displayEl.classList.add('size-small');
+                } else if (length > 7) {
+                    displayEl.classList.add('size-medium');
+                }
+            }
+
+            /**
+             * Добавляет цифру или точку к текущему числу.
+             */
+            function appendNumber(value) {
+                if (shouldResetScreen || currentInput === 'Ошибка') {
+                    currentInput = value === '.' ? '0.' : value;
+                    expressionEl.textContent = '';
+                    shouldResetScreen = false;
+                    updateDisplay();
+                    return;
+                }
+
+                if (value === '.') {
+                    if (currentInput.includes('.')) {
+                        return;
+                    }
+                    currentInput += '.';
+                } else {
+                    if (currentInput === '0') {
+                        currentInput = value;
+                    } else {
+                        if (currentInput.length >= 15) {
+                            return;
+                        }
+                        currentInput += value;
+                    }
+                }
+
+                updateDisplay();
+            }
+
+            /**
+             * Полностью сбрасывает калькулятор в исходное состояние.
+             */
+            function clearAll() {
+                currentInput = '0';
+                expressionEl.textContent = '';
+                shouldResetScreen = false;
+                updateDisplay();
+            }
+
+            /**
+             * Удаляет последний введенный символ.
+             */
+            function deleteLast() {
+                if (shouldResetScreen || currentInput === 'Ошибка') {
+                    clearAll();
+                    return;
+                }
+
+                if (currentInput.length <= 1 || (currentInput.length === 2 && currentInput.startsWith('-'))) {
+                    currentInput = '0';
+                } else {
+                    currentInput = currentInput.slice(0, -1);
+                }
+
+                updateDisplay();
+            }
+
+            /**
+             * Мгновенно вычитает 20% из текущего числа на дисплее.
+             */
+            function applyMinus20() {
+                const current = parseFloat(currentInput);
+                if (isNaN(current) || currentInput === 'Ошибка') {
+                    return;
+                }
+
+                const result = current - current * 0.2;
+                expressionEl.textContent = formatNumber(current) + ' \u2212 20%';
+                currentInput = formatNumber(result);
+                shouldResetScreen = true;
+                updateDisplay();
+            }
+
+            /**
+             * Подсвечивает соответствующую кнопку при нажатии с клавиатуры.
+             */
+            function flashButton(selector) {
+                const btn = document.querySelector(selector);
+                if (!btn) {
+                    return;
+                }
+                btn.classList.add('is-active');
+                setTimeout(function () {
+                    btn.classList.remove('is-active');
+                }, 100);
+            }
+
+            // Обработка кликов и тапов по кнопкам
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const num = btn.getAttribute('data-number');
+                    const action = btn.getAttribute('data-action');
+
+                    if (num !== null) {
+                        appendNumber(num);
+                    } else if (action === 'clear') {
+                        clearAll();
+                    } else if (action === 'minus20') {
+                        applyMinus20();
+                    }
+                });
+            });
+
+            // Полная поддержка клавиатуры
+            window.addEventListener('keydown', function (event) {
+                const key = event.key;
+
+                if (key >= '0' && key <= '9') {
+                    appendNumber(key);
+                    flashButton('[data-number="' + key + '"]');
+                } else if (key === '.' || key === ',') {
+                    appendNumber('.');
+                    flashButton('[data-number="."]');
+                } else if (key === 'Backspace') {
+                    event.preventDefault();
+                    deleteLast();
+                } else if (key === 'Escape' || key.toLowerCase() === 'c' || key.toLowerCase() === 'с') {
+                    clearAll();
+                    flashButton('[data-action="clear"]');
+                } else if (key === 'Enter' || key === '%') {
+                    event.preventDefault();
+                    applyMinus20();
+                    flashButton('[data-action="minus20"]');
+                }
+            });
+
+            // Инициализация дисплея
+            updateDisplay();
+        })();
+    </script>
+</body>
+</html>
